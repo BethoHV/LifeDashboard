@@ -2,7 +2,7 @@ from datetime import datetime
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, constr, field_validator
 from sqlalchemy.orm import Session
 
 from database import get_db, engine, Base
@@ -22,8 +22,15 @@ app.add_middleware(
 
 
 class ItemCreate(BaseModel):
-    name: str
+    name: constr(min_length=1, max_length=100, strip_whitespace=True)
     quantity: int = 1
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v):
+        if "<" in v or ">" in v:
+            raise ValueError("HTML não permitido no nome")
+        return v
 
 
 class ItemUpdate(BaseModel):

@@ -17,49 +17,6 @@ Plataforma pessoal de organização com calendário de lembretes e lista de comp
 |          | Vite                    | 8.1    |
 |          | Bun (runtime/bundler)   | 1.3    |
 
-### Estrutura do projeto
-
-```
-LifeDashboard/
-├── backend/
-│   ├── main.py              # Aplicação FastAPI e rotas
-│   ├── models.py             # Modelos SQLAlchemy
-│   ├── database.py           # Configuração do SQLite + sessão
-│   ├── pyproject.toml        # Dependências do backend
-│   └── lifedashboard.db      # Banco de dados SQLite (gerado em runtime)
-└── frontend/
-    ├── src/
-    │   ├── App.vue           # Layout principal
-    │   ├── main.js           # Entry point Vue
-    │   ├── style.css         # Estilos globais (light/dark)
-    │   └── components/
-    │       └── ShoppingList.vue  # Componente lista de compras
-    ├── index.html
-    ├── vite.config.js
-    └── package.json
-```
-
-### Layout da aplicação
-
-```
-┌──────────────────────────────────────────┐
-│                                          │
-│              CALENDÁRIO                  │
-│            + LEMBRETES                   │
-│                                          │      ┌──────────────────┐
-│           (em breve)                     │      │ LISTA DE COMPRAS │
-│                                          │      │                  │
-│                                          │      │ ┌──────────────┐ │
-│                                          │      │ │ Novo item... │ │
-│                                          │      │ └──────────────┘ │
-│                                          │      │                  │
-│                                          │      │ ☐ Pão        x2 │
-│                                          │      │ ☑ Leite      x1 │
-│                                          │      │ ☐ Ovos       x6 │
-│                                          │      │                  │
-│                                          │      └──────────────────┘
-└──────────────────────────────────────────┘
-```
 
 ### API REST
 
@@ -128,16 +85,23 @@ bun dev
 
 Acesse `http://localhost:5173` no navegador.
 
+## Desenvolvimento
+
+```
+v0.4.2 ──────> v0.5.0 ──────> v0.6.0 ──────> v0.7.0 ──────> v1.0.0
+(Atual)       Lista de       Calendário     Autenticação   Release
+              Compras v2     de Lembretes   & Notificações Estável
+```
+
 ## Roadmap
 
-### ✅ Fase 1 — Lista de Compras (concluído)
+### 🔧 Fase 1 — Lista de Compras (em andamento)
 
-- [x] Backend FastAPI com SQLite
-- [x] CRUD completo de itens (GET, POST, PUT, DELETE)
-- [x] Frontend Vue 3 + Vite
 - [x] Componente ShoppingList com input, checkbox e remoção
-- [x] Suporte a tema claro/escuro
-- [x] Layout base com painel direito
+- [ ] Botão para ordenação da lista (alfabético, marcados)
+- [ ] Adicionar ou remover quantidades dos itens já listados
+- [ ] Drag and drop dos itens (reordenar)
+- [ ] Criar e atribuir tags para os itens
 
 ### 🔜 Fase 2 — Calendário de Lembretes
 
@@ -151,7 +115,6 @@ Acesse `http://localhost:5173` no navegador.
 
 - [ ] Autenticação de usuário (registro/login)
 - [ ] Persistência por usuário
-- [ ] Arrastar itens na lista de compras (reordenar)
 - [ ] Categorias/tags nos lembretes
 - [ ] Notificações (lembretes próximos)
 - [ ] Exportar lista de compras (texto/imagem)
