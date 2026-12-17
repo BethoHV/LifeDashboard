@@ -40,9 +40,11 @@ backend/
 frontend/src/
   api/                 # cliente HTTP (fetch + tratamento de erro)
   stores/              # stores Pinia (estado + chamadas à API)
-  router/              # rotas do Vue Router
-  views/               # páginas (Hoje, Compras, Agenda, Receitas)
+  layouts/             # DesktopLayout (web) e MobileLayout (celular)
+  router/              # rotas do Vue Router (usadas no layout mobile)
+  views/               # páginas do mobile (Hoje, Compras, Agenda, Receitas)
   components/          # componentes por módulo e de UI
+  composables/         # funções reutilizáveis (media query, data de hoje)
   constants/           # categorias etc.
 ```
 
@@ -157,7 +159,8 @@ v0.4.2 ──────> v0.5.0 ──────> v0.6.0 ──────>
 - [x] Migrações com Alembic e testes com pytest
 - [x] Validação completa na criação e na edição (PATCH)
 - [x] Frontend com Vue Router, Pinia e cliente de API com tratamento de erro
-- [x] Layout responsivo (barra lateral no desktop, abas embaixo no celular)
+- [x] Dois layouts: web (≥ 1024px) com a agenda no centro e a lista de compras à direita;
+      mobile com páginas e barra de abas embaixo
 - [x] Cores corrigidas e contraste adequado no modo escuro
 
 ### 🔧 Fase 1 — Lista de Compras (em andamento)

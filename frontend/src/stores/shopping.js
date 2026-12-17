@@ -17,6 +17,14 @@ export const useShoppingStore = defineStore('shopping', () => {
   const pendingCount = computed(() => items.value.filter((item) => !item.done).length)
   const doneCount = computed(() => items.value.length - pendingCount.value)
 
+  // Texto curto do tipo "2 de 5 comprados · 3 pendentes"
+  const summary = computed(() => {
+    if (!loaded.value) return ''
+    if (!items.value.length) return 'Nada na lista por enquanto.'
+    const pending = pendingCount.value
+    return `${doneCount.value} de ${items.value.length} comprados · ${pending} ${pending === 1 ? 'pendente' : 'pendentes'}`
+  })
+
   function indexOf(id) {
     return items.value.findIndex((item) => item.id === id)
   }
@@ -103,6 +111,7 @@ export const useShoppingStore = defineStore('shopping', () => {
     error,
     pendingCount,
     doneCount,
+    summary,
     fetchItems,
     addItem,
     updateItem,

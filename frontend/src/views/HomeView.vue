@@ -4,23 +4,11 @@ import { RouterLink } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { CalendarDays, ChefHat, ShoppingCart } from '@lucide/vue'
 import { useShoppingStore } from '../stores/shopping'
+import { useToday } from '../composables/useToday'
 
 const store = useShoppingStore()
 const { items, loaded, error, pendingCount } = storeToRefs(store)
-
-const now = new Date()
-const today = new Intl.DateTimeFormat('pt-BR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-}).format(now)
-
-const greeting = (() => {
-  const hour = now.getHours()
-  if (hour < 12) return 'Bom dia'
-  if (hour < 18) return 'Boa tarde'
-  return 'Boa noite'
-})()
+const { date: today, greeting } = useToday()
 
 const nextItems = computed(() => items.value.filter((item) => !item.done).slice(0, 4))
 
