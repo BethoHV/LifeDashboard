@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend-wsl",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": [
+        "-d", "Ubuntu",
+        "--cd", "/mnt/d/cursos-projetos/projetos/LifeDashboard/backend",
+        "--exec", "bash", "-c",
+        "python3 -m alembic upgrade head && WATCHFILES_FORCE_POLLING=true exec python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "frontend-wsl",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": [
+        "-d", "Ubuntu",
+        "--cd", "/mnt/d/cursos-projetos/projetos/LifeDashboard/frontend",
+        "--exec", "bash", "-c",
+        "source \"$HOME/.nvm/nvm.sh\" && nvm use 22 >/dev/null && CHOKIDAR_USEPOLLING=true exec npx vite --host 0.0.0.0 --port 5173 --strictPort"
+      ],
+      "port": 5173
+    }
+  ]
+}

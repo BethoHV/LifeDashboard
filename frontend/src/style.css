@@ -3,12 +3,19 @@
 @theme {
   --color-text: #6b6375;
   --color-text-h: #08060d;
-  --color-bg: #fff;
+  --color-bg: #ffffff;
   --color-card: #fafafa;
   --color-border: #e5e4e7;
   --color-accent: #0e851c;
-  --color-accent-bg: rgba(124, 58, 237, 0.1);
+  --color-accent-bg: rgb(14 133 28 / 0.1);
+  --color-on-accent: #ffffff;
+  --color-danger: #dc2626;
+  --color-danger-bg: rgb(220 38 38 / 0.1);
   --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -18,8 +25,12 @@
     --color-bg: #16171d;
     --color-card: #1f2028;
     --color-border: #2e303a;
-    --color-accent: #0e851c;
-    --color-accent-bg: rgba(192, 132, 252, 0.15);
+    /* Verde mais claro no escuro: #0e851c ficava com contraste ~3,7:1 */
+    --color-accent: #4ade80;
+    --color-accent-bg: rgb(74 222 128 / 0.14);
+    --color-on-accent: #052e16;
+    --color-danger: #f87171;
+    --color-danger-bg: rgb(248 113 113 / 0.14);
   }
 }
 

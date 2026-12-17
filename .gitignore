@@ -23,3 +23,7 @@ Thumbs.db
 # Environment
 .env
 .env.*
+!.env.example
+
+# Testes
+.pytest_cache/
