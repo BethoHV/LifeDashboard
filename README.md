@@ -34,7 +34,9 @@ backend/
     database.py        # engine, sessão, Base, UTCDateTime
     models/            # modelos SQLAlchemy (um arquivo por módulo)
     schemas/           # modelos Pydantic de entrada/saída
-    routers/           # rotas da API (um arquivo por módulo)
+    services/          # regras de negócio (somar itens, histórico, sugestões)
+    routers/           # rotas da API (um arquivo por módulo; só traduzem HTTP)
+    text.py            # normalização de nomes (sem acento, minúsculas)
   alembic/             # migrações do banco
   tests/               # testes com pytest
 frontend/src/
@@ -45,51 +47,85 @@ frontend/src/
   views/               # páginas do mobile (Hoje, Compras, Agenda, Receitas)
   components/          # componentes por módulo e de UI
   composables/         # funções reutilizáveis (media query, data de hoje)
-  constants/           # categorias etc.
+  constants/           # categorias e unidades
+  utils/               # digitação rápida ("2kg arroz") e formatação de números (+ testes Vitest)
 ```
 
 ### API REST
 
 Base URL: `http://localhost:8000` · documentação interativa em `http://localhost:8000/docs`
 
-| Método   | Rota                            | Descrição                         | Status Codes  |
-|----------|---------------------------------|-----------------------------------|---------------|
-| `GET`    | `/api/health`                   | Verificar se a API está no ar     | 200           |
-| `GET`    | `/api/shopping/items`           | Listar itens (ordem de criação)   | 200           |
-| `POST`   | `/api/shopping/items`           | Criar um item                     | 201, 422      |
-| `PATCH`  | `/api/shopping/items/{id}`      | Atualizar só os campos enviados   | 200, 404, 422 |
-| `DELETE` | `/api/shopping/items/{id}`      | Remover um item                   | 204, 404      |
+| Método   | Rota                                   | Descrição                                                  | Status Codes  |
+|----------|----------------------------------------|------------------------------------------------------------|---------------|
+| `GET`    | `/api/health`                          | Verificar se a API está no ar                              | 200           |
+| `GET`    | `/api/shopping/items`                  | Listar os itens da lista (ordem de criação)                | 200           |
+| `POST`   | `/api/shopping/items`                  | Pôr um item como "falta" — **200** se ele já estava na lista | 201, 200, 422 |
+| `PATCH`  | `/api/shopping/items/{id}`             | Atualizar só os campos enviados (nome, categoria, unidade, quantidade, `in_stock`) | 200, 404, 409, 422 |
+| `DELETE` | `/api/shopping/items/{id}`             | Remover um item da lista (pode ser desfeito)               | 204, 404      |
+| `POST`   | `/api/shopping/items/{id}/restore`     | Desfazer a remoção                                         | 200, 404, 409 |
+| `GET`    | `/api/shopping/products?q=&limit=`     | Sugestões de produtos para o campo de nome                 | 200           |
 
-#### Modelo de dados — ShoppingItem
+#### Regras da lista
 
-| Campo        | Tipo            | Descrição                                                        |
-|--------------|-----------------|------------------------------------------------------------------|
-| `id`         | `uuid`          | Identificador único (UUID, pensado para sincronização offline)  |
-| `name`       | `str`           | Nome do item (1–100 caracteres)                                  |
-| `quantity`   | `int`           | Quantidade, de 1 a 999 (padrão: 1)                               |
-| `category`   | `str \| null`   | `alimentos`, `limpeza`, `higiene`, `bebidas` ou `outros`         |
-| `done`       | `bool`          | Marcado como comprado                                            |
-| `created_at` | `datetime`      | Data de criação, em UTC (automático)                             |
-| `updated_at` | `datetime`      | Última alteração, em UTC (automático)                            |
+A lista é a **lista da casa**: os itens ficam nela. **Marcado = tenho em casa**,
+**desmarcado = falta** (comprar). Não existe "finalizar compra": no mercado, é só marcar
+o que for pegando.
+
+- **Um item por produto:** "Pão", "pao" e "PÃO" são o mesmo produto e aparecem uma vez só.
+  Adicionar um produto que já está na lista não duplica: se estava em casa, passa a faltar
+  (mantendo a quantidade de sempre, a não ser que outra seja digitada); se já faltava, soma a quantidade.
+- **Quantidade** é quanto comprar quando faltar.
+- **Memória:** cada produto lembra a última categoria e unidade usadas. Sem `category`/`unit` no
+  `POST`, o item usa o que o produto lembra; mudar a categoria ou a unidade de um item ensina o produto.
+- **Renomear** um item corrige o nome do produto (ex.: "Detergnte" → "Detergente") e mantém o que ele
+  lembra. Se o novo nome já é de outro item da lista, a API responde **409**.
+- **Remover** só marca o item como excluído (`deleted_at`), por isso dá para desfazer.
+- Passar de "falta" para "tenho" conta uma compra no produto (`times_bought`), o que ordena as sugestões.
+
+#### Modelo de dados
+
+**ShoppingItem** — um item da lista da casa
+
+| Campo        | Tipo            | Descrição                                                          |
+|--------------|-----------------|--------------------------------------------------------------------|
+| `id`         | `uuid`          | Identificador único (UUID, pensado para sincronização offline)    |
+| `product_id` | `uuid`          | Produto a que o item pertence                                      |
+| `name`       | `str`           | Nome do item (1–100 caracteres)                                    |
+| `quantity`   | `float`         | Quanto comprar: maior que 0 e até 9999, com até 3 casas decimais   |
+| `unit`       | `str`           | `un`, `kg`, `g`, `l`, `ml`, `pct`, `cx` ou `dz` (padrão: `un`)     |
+| `category`   | `str \| null`   | `hortifruti`, `padaria`, `carnes`, `laticinios`, `mercearia`, `congelados`, `bebidas`, `limpeza`, `higiene`, `pet` ou `outros` |
+| `in_stock`   | `bool`          | Marcado = tenho em casa; desmarcado = falta (novo item: `false`)   |
+| `created_at` | `datetime`      | Data de criação, em UTC (automático)                               |
+| `updated_at` | `datetime`      | Última alteração, em UTC (automático)                              |
+
+Interno (não aparece na API): `deleted_at` (removido). Um produto só pode ter um item não removido.
+
+**Product** — `id`, `name`, `category`, `unit`, `times_bought`, `last_bought_at` (+ `key`: nome normalizado, único)
 
 #### Exemplo de requisições
 
 ```bash
-# Criar item
+# Adicionar item (sem categoria/unidade: usa o que o produto lembra)
 curl -X POST http://localhost:8000/api/shopping/items \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Pão","quantity":2,"category":"alimentos"}'
+  -d '{"name":"Arroz","quantity":2,"unit":"kg","category":"mercearia"}'
 
 # Listar itens
 curl http://localhost:8000/api/shopping/items
 
-# Marcar como comprado (use o id devolvido na criação)
+# Marcar como "tenho em casa" (use o id devolvido na criação)
 curl -X PATCH http://localhost:8000/api/shopping/items/<id> \
   -H 'Content-Type: application/json' \
-  -d '{"done":true}'
+  -d '{"in_stock":true}'
 
-# Remover item
+# Renomear e mudar a categoria
+curl -X PATCH http://localhost:8000/api/shopping/items/<id> \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Arroz integral","category":"mercearia"}'
+
+# Remover e desfazer
 curl -X DELETE http://localhost:8000/api/shopping/items/<id>
+curl -X POST http://localhost:8000/api/shopping/items/<id>/restore
 ```
 
 ## Como executar
@@ -111,6 +147,7 @@ uv run pytest                        # testes
 cd frontend
 bun install
 bun dev
+bun run test                         # testes (Vitest)
 ```
 
 ### No WSL (Python e Node do sistema)
@@ -127,6 +164,7 @@ python3 -m pytest
 cd frontend
 npm install --no-package-lock         # o lockfile oficial é o bun.lock
 CHOKIDAR_USEPOLLING=true npx vite --host
+npm test                              # testes (Vitest)
 ```
 
 O polling (`WATCHFILES_FORCE_POLLING` / `CHOKIDAR_USEPOLLING`) é necessário quando o projeto está em `/mnt/...`
@@ -142,6 +180,13 @@ python3 -m alembic revision --autogenerate -m "descrição da mudança"
 # revise o arquivo gerado em alembic/versions/ e aplique:
 python3 -m alembic upgrade head
 ```
+
+### Seus dados: backup e ambiente de teste
+
+- O banco de verdade é `backend/lifedashboard.db`. Antes de aplicar uma migração, faça uma cópia em
+  `backend/backups/` (a pasta e os `.db` ficam fora do git).
+- Para testar sem mexer nos seus dados há um ambiente separado em `.claude/launch.json`:
+  `backend-test` (porta 8001, banco em `/tmp/lifedashboard-test.db`) e `frontend-test` (porta 5174).
 
 ## Desenvolvimento
 
@@ -163,13 +208,21 @@ v0.4.2 ──────> v0.5.0 ──────> v0.6.0 ──────>
       mobile com páginas e barra de abas embaixo
 - [x] Cores corrigidas e contraste adequado no modo escuro
 
-### 🔧 Fase 1 — Lista de Compras (em andamento)
+### ✅ Fase 1 — Lista de Compras 2.0
 
 - [x] Componente ShoppingList com input, checkbox e remoção
-- [x] Botão para ordenação da lista (alfabético, marcados)
 - [x] Adicionar ou remover quantidades dos itens já listados
-- [x] Categoria salva no item
+- [x] Unidades (un, kg, g, L, ml, pct, cx, dz) e quantidades decimais
+- [x] Digitação rápida: "2kg arroz", "leite x2", "1,5 L suco"
+- [x] Categorias por corredor do mercado e lista agrupada nessa ordem
+- [x] Exibir por categoria, data ou nome (lembrado no navegador)
+- [x] Lista da casa: marcado = tenho em casa, desmarcado = falta; seções "Faltando" e "Em casa"
+- [x] Item repetido não duplica: volta a faltar ou soma a quantidade
+- [x] Produto lembra a última categoria e unidade
+- [x] Sugestões ao digitar (mostram se o item está em casa ou faltando)
+- [x] Editar nome, categoria e unidade de um item; remover com "Desfazer"
 - [ ] Drag and drop dos itens (reordenar)
+- [ ] Deslizar para marcar/remover no celular
 - [ ] Criar e atribuir tags para os itens
 
 ### 🔜 Fase 2 — Calendário de Lembretes

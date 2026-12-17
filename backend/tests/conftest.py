@@ -24,3 +24,17 @@ def client():
         yield test_client
     app.dependency_overrides.clear()
     engine.dispose()
+
+
+@pytest.fixture
+def add(client):
+    """Adiciona um item pela API e devolve o JSON da resposta."""
+
+    def _add(name="Arroz", expected_status=201, **data):
+        """expected_status=None aceita 201 (criado) ou 200 (já estava na lista)."""
+        response = client.post("/api/shopping/items", json={"name": name, **data})
+        expected = (200, 201) if expected_status is None else (expected_status,)
+        assert response.status_code in expected, response.text
+        return response.json()
+
+    return _add

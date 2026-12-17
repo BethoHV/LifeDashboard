@@ -7,10 +7,10 @@ import { useShoppingStore } from '../stores/shopping'
 import { useToday } from '../composables/useToday'
 
 const store = useShoppingStore()
-const { items, loaded, error, pendingCount } = storeToRefs(store)
+const { missingItems, missingCount, loaded, error } = storeToRefs(store)
 const { date: today, greeting } = useToday()
 
-const nextItems = computed(() => items.value.filter((item) => !item.done).slice(0, 4))
+const nextItems = computed(() => missingItems.value.slice(0, 4))
 
 onMounted(() => {
   if (!loaded.value) store.fetchItems()
@@ -37,13 +37,13 @@ onMounted(() => {
         <p v-if="error && !loaded" class="text-sm text-danger">{{ error }}</p>
         <template v-else-if="loaded">
           <p>
-            <span class="text-3xl font-semibold text-text-h tabular-nums">{{ pendingCount }}</span>
-            <span class="ml-1.5 text-sm">{{ pendingCount === 1 ? 'item pendente' : 'itens pendentes' }}</span>
+            <span class="text-3xl font-semibold text-text-h tabular-nums">{{ missingCount }}</span>
+            <span class="ml-1.5 text-sm">{{ missingCount === 1 ? 'item faltando' : 'itens faltando' }}</span>
           </p>
           <ul v-if="nextItems.length" class="flex flex-col gap-1 text-sm">
             <li v-for="item in nextItems" :key="item.id" class="truncate">· {{ item.name }}</li>
           </ul>
-          <p v-else class="text-sm">Tudo comprado 🎉</p>
+          <p v-else class="text-sm">Nada faltando em casa 🎉</p>
         </template>
         <p v-else class="text-sm">Carregando…</p>
       </RouterLink>

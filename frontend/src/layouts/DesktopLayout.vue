@@ -39,6 +39,7 @@ const { date, greeting } = useToday()
         <h2 id="shopping-title" class="text-lg font-semibold text-text-h">Lista de compras</h2>
         <p v-if="summary" class="mt-0.5 text-sm">{{ summary }}</p>
       </header>
+
       <ShoppingList />
     </aside>
   </div>

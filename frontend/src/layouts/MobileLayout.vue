@@ -1,6 +1,13 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { CalendarDays, ChefHat, House, ShoppingCart } from '@lucide/vue'
+
+const route = useRoute()
+
+// A aba fica ativa também nas subpáginas (ex.: /agenda/2026-12)
+function isActive(to) {
+  return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
+}
 
 const navItems = [
   { to: '/', label: 'Hoje', icon: House },
@@ -26,14 +33,14 @@ const navItems = [
         :key="item.to"
         :to="item.to"
         custom
-        v-slot="{ href, navigate, isActive }"
+        v-slot="{ href, navigate }"
       >
         <a
           :href="href"
-          :aria-current="isActive ? 'page' : undefined"
+          :aria-current="isActive(item.to) ? 'page' : undefined"
           :class="[
             'flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors',
-            isActive ? 'text-accent' : 'text-text',
+            isActive(item.to) ? 'text-accent' : 'text-text',
           ]"
           @click="navigate"
         >

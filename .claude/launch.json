@@ -22,6 +22,28 @@
         "source \"$HOME/.nvm/nvm.sh\" && nvm use 22 >/dev/null && CHOKIDAR_USEPOLLING=true exec npx vite --host 0.0.0.0 --port 5173 --strictPort"
       ],
       "port": 5173
+    },
+    {
+      "name": "backend-test",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": [
+        "-d", "Ubuntu",
+        "--cd", "/mnt/d/cursos-projetos/projetos/LifeDashboard/backend",
+        "--exec", "bash", "-c",
+        "export DATABASE_URL=sqlite:////tmp/lifedashboard-test.db && python3 -m alembic upgrade head && WATCHFILES_FORCE_POLLING=true exec python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload"
+      ],
+      "port": 8001
+    },
+    {
+      "name": "frontend-test",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": [
+        "-d", "Ubuntu",
+        "--cd", "/mnt/d/cursos-projetos/projetos/LifeDashboard/frontend",
+        "--exec", "bash", "-c",
+        "source \"$HOME/.nvm/nvm.sh\" && nvm use 22 >/dev/null && API_PROXY_TARGET=http://localhost:8001 VITE_CACHE_DIR=node_modules/.vite-test CHOKIDAR_USEPOLLING=true exec npx vite --host 0.0.0.0 --port 5174 --strictPort --bypass-lock"
+      ],
+      "port": 5174
     }
   ]
 }

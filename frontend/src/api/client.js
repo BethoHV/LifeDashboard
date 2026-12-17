@@ -23,8 +23,9 @@ function messageFrom(data, status) {
   return `Erro inesperado do servidor (${status}).`
 }
 
-export async function request(path, { method = 'GET', body } = {}) {
+export async function request(path, { method = 'GET', body, params } = {}) {
   const options = { method }
+  if (params) path += `?${new URLSearchParams(params)}`
   if (body !== undefined) {
     options.headers = { 'Content-Type': 'application/json' }
     options.body = JSON.stringify(body)

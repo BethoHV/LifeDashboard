@@ -1,10 +1,15 @@
 import { request } from './client'
 
-const PATH = '/shopping/items'
+const BASE = '/shopping'
 
 export const shoppingApi = {
-  list: () => request(PATH),
-  create: (data) => request(PATH, { method: 'POST', body: data }),
-  update: (id, changes) => request(`${PATH}/${id}`, { method: 'PATCH', body: changes }),
-  remove: (id) => request(`${PATH}/${id}`, { method: 'DELETE' }),
+  // Itens da lista
+  list: () => request(`${BASE}/items`),
+  create: (data) => request(`${BASE}/items`, { method: 'POST', body: data }),
+  update: (id, changes) => request(`${BASE}/items/${id}`, { method: 'PATCH', body: changes }),
+  remove: (id) => request(`${BASE}/items/${id}`, { method: 'DELETE' }),
+  restore: (id) => request(`${BASE}/items/${id}/restore`, { method: 'POST' }),
+
+  // Produtos (sugestões)
+  searchProducts: (q, limit = 6) => request(`${BASE}/products`, { params: { q, limit } }),
 }
